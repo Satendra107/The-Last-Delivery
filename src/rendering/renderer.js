@@ -1,0 +1,16 @@
+import * as THREE from 'three';
+
+export function createRenderer(container) {
+  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  renderer.shadowMap.enabled = true;
+  // PCFShadowMap is soft in current releases; PCFSoftShadowMap is deprecated.
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  container.appendChild(renderer.domElement);
+  return renderer;
+}
+
+export function resizeRenderer(renderer, width, height) {
+  // Re-read the ratio every time: it changes when a window moves between monitors.
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(width, height);
+}

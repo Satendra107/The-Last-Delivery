@@ -1,0 +1,348 @@
+html,
+body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #9fc5d8;
+}
+
+#app {
+  position: fixed;
+  inset: 0;
+  touch-action: none;
+}
+
+canvas {
+  display: block;
+}
+
+/* Only used for loading, errors and the paused notice. */
+#status {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  padding: 12px 18px;
+  border-radius: 8px;
+  background: rgba(20, 24, 32, 0.82);
+  color: #fff;
+  font: 15px/1.4 system-ui, sans-serif;
+  text-align: center;
+  pointer-events: none;
+}
+
+#status[hidden] {
+  display: none;
+}
+
+/* HUD. Overlays ignore the mouse so scroll-to-zoom still reaches the canvas. */
+#vignette,
+#hud {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+#vignette {
+  background:
+    linear-gradient(to bottom, rgba(12, 20, 16, 0.5), transparent 18%,
+      transparent 80%, rgba(8, 14, 12, 0.8)),
+    radial-gradient(ellipse at center, transparent 60%, rgba(8, 14, 12, 0.3));
+}
+#hud {
+  color: #f1eee2;
+  font-family: Consolas, 'Courier New', monospace;
+}
+.title {
+  position: absolute;
+  top: 40px;
+  left: 68px;
+  margin: 0;
+  font: 48px/1 Impact, 'Arial Narrow', sans-serif;
+  letter-spacing: 2px;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+.title small {
+  display: block;
+  font-size: 16px;
+}
+.speed {
+  position: absolute;
+  top: 44px;
+  right: 68px;
+  width: 144px;
+  box-sizing: border-box;
+  padding: 10px 18px 14px;
+  text-align: right;
+  background: rgba(24, 34, 34, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 6px;
+}
+.speed-label {
+  font-size: 10px;
+  letter-spacing: 3px;
+  opacity: 0.6;
+}
+#speed-value {
+  font-size: 32px;
+}
+.speed-unit {
+  margin-left: 6px;
+  font-size: 9px;
+  color: #e3b44f;
+}
+.controls {
+  position: absolute;
+  bottom: 24px;
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px 36px;
+  font-size: 10px;
+  letter-spacing: 2px;
+}
+.controls div {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.controls span {
+  margin-left: 8px;
+  opacity: 0.65;
+}
+.controls kbd {
+  min-width: 22px;
+  padding: 4px 6px;
+  box-sizing: border-box;
+  text-align: center;
+  font: inherit;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 4px;
+}
+.controls b {
+  color: #e3b44f;
+  font-size: 14px;
+}
+#perf[hidden] {
+  display: none;
+}
+#perf {
+  position: fixed;
+  left: 12px;
+  bottom: 64px;
+  padding: 6px 10px;
+  border-radius: 4px;
+  background: rgba(20, 24, 32, 0.82);
+  color: #fff;
+  font: 12px/1.5 Consolas, monospace;
+  white-space: pre;
+  pointer-events: none;
+}
+
+/* Delivery UI. The layer ignores the mouse; only its buttons and the board take it. */
+#delivery {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  color: #f1eee2;
+  font: 13px/1.5 Consolas, 'Courier New', monospace;
+}
+#delivery [hidden] {
+  display: none;
+}
+#delivery .card {
+  position: absolute;
+  box-sizing: border-box;
+  padding: 12px 16px;
+  background: rgba(24, 34, 34, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 6px;
+}
+#delivery h2,
+#delivery h3 {
+  margin: 0 0 4px;
+  font-size: 15px;
+  letter-spacing: 1px;
+}
+#delivery .label {
+  font-size: 10px;
+  letter-spacing: 3px;
+  opacity: 0.6;
+}
+#delivery b {
+  color: #e3b44f;
+  font-size: 18px;
+}
+#delivery .bonus {
+  opacity: 0.7;
+}
+#delivery button {
+  pointer-events: auto;
+  padding: 5px 12px;
+  font: inherit;
+  color: #1d2622;
+  background: #e3b44f;
+  border: 0;
+  border-radius: 4px;
+  cursor: pointer;
+}
+#delivery button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+#delivery button.cancel,
+#delivery button.close {
+  color: #f1eee2;
+  background: rgba(255, 255, 255, 0.14);
+}
+#delivery .job {
+  top: 132px;
+  left: 68px;
+  width: 300px;
+}
+#delivery .job button {
+  margin-top: 8px;
+}
+#delivery .compass {
+  position: absolute;
+  /* Zero-size anchor at the screen position set from code; the arrow is centred on it. */
+  top: -22px;
+  left: -50px;
+  width: 100px;
+  text-align: center;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+}
+#delivery .needle {
+  width: 44px;
+  height: 44px;
+  margin: 0 auto;
+  color: #e3b44f;
+  font-size: 36px;
+  line-height: 44px;
+}
+#delivery .header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+#delivery .tabs {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+#delivery button.tab {
+  color: #f1eee2;
+  background: rgba(255, 255, 255, 0.1);
+}
+#delivery button.tab.selected {
+  color: #1d2622;
+  background: #e3b44f;
+}
+#delivery button.confirm {
+  background: #f08a5d;
+}
+#delivery .why {
+  font-size: 11px;
+  opacity: 0.7;
+}
+#delivery .purse {
+  top: 148px;
+  right: 68px;
+  min-width: 144px;
+  text-align: right;
+}
+#delivery .prompt {
+  bottom: 70px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+#delivery .toast {
+  z-index: 2; /* stays readable over the board */
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: min(440px, 90vw);
+  text-align: center;
+}
+#delivery .board {
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 1;
+  width: min(560px, 94vw);
+  max-height: 76vh;
+  overflow: auto;
+  pointer-events: auto;
+}
+#delivery .card.board {
+  background: #243030;
+}
+#delivery .contract {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+#delivery .contract.completed {
+  opacity: 0.5;
+}
+#delivery .side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+#delivery .board .close {
+  margin-top: 8px;
+}
+@media (max-width: 800px) {
+  #delivery .job {
+    left: 12px;
+    width: 240px;
+  }
+  #delivery .purse {
+    right: 12px;
+  }
+}
+
+/* Settlements */
+#delivery .meter {
+  height: 8px;
+  margin: 8px 0 4px;
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 4px;
+  overflow: hidden;
+}
+#delivery .meter div {
+  height: 100%;
+  background: #e3b44f;
+}
+#delivery .board .label {
+  margin-top: 14px;
+}
+#delivery .contract.pending {
+  opacity: 0.6;
+}
+
+/* Exploration */
+#delivery .warning {
+  bottom: 118px; /* just above the interaction prompt */
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  color: #ffd27a;
+  border-color: #d9812f;
+}
+#delivery .purse .event {
+  color: #ff9ccc;
+  max-width: 220px;
+  margin-left: auto;
+}

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>The Last Delivery</title>
+    <!-- Empty icon so the browser doesn't log a favicon 404. -->
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <div id="app"></div>
+    <div id="vignette"></div>
+    <div id="hud">
+      <h1 class="title"><small>THE LAST</small>DELIVERY</h1>
+      <div class="speed">
+        <div class="speed-label">SPEED</div>
+        <span id="speed-value">000</span><span class="speed-unit">KM/H</span>
+      </div>
+      <div class="controls">
+        <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>DRIVE</span></div>
+        <div><kbd>SPACE</kbd><span>HANDBRAKE</span></div>
+        <div><b>✥</b><span>SCROLL TO ZOOM</span></div>
+        <div><kbd>E</kbd><span>INTERACT</span></div>
+        <div><kbd>R</kbd><span>RESET</span></div>
+      </div>
+    </div>
+    <div id="status" role="status">Loading…</div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
