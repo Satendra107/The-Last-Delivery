@@ -3,7 +3,8 @@
 export const WIND_GLSL = `
 #ifdef USE_INSTANCING
   float windPhase = instanceMatrix[3].x * 0.35 + instanceMatrix[3].z * 0.27;
-  float windBend = sin(windTime * 1.7 + windPhase) * windStrength * max(position.y - 0.1, 0.0);
+  float gust = 1.0 + 0.7 * sin(windTime * 0.37 + windPhase * 0.2) * sin(windTime * 0.13);
+  float windBend = (sin(windTime * 1.7 + windPhase) + 0.25 * sin(windTime * 5.3 + windPhase * 3.0)) * gust * windStrength * max(position.y - 0.1, 0.0);
   transformed.x += windBend;
   transformed.z += windBend * 0.6;
 #endif

@@ -59,9 +59,10 @@ export function createExplorationMarkers(scene, { discoveries, shortcuts, hazard
   instances(new THREE.BoxGeometry(0.6, 0.18, 0.4), solid(SURFACE.debris), lumps);
 
   const gem = new THREE.OctahedronGeometry(0.6);
+  const gemColours = new Map(Object.entries(DISCOVERY).map(([kind, color]) => [kind, solid(color)]));
   const finds = discoveries.map((d) => ({
     d,
-    mesh: add(gem, solid(DISCOVERY[d.kind]), d.x, d.kind === 'cache' ? 0.8 : 3.2, d.z),
+    mesh: add(gem, gemColours.get(d.kind), d.x, d.kind === 'cache' ? 0.8 : 3.2, d.z),
   }));
 
   const stripe = solid(0xd9482f);

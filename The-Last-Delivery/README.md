@@ -1,4 +1,4 @@
-# The Last Delivery: Milestone 6 (settlements and restoration)
+# The Last Delivery
 
 A browser-based isometric driving game built with Three.js, Rapier and Vite. You drive a delivery
 van around Greywood, an abandoned city that nature is taking back, and take on delivery contracts.
@@ -15,6 +15,44 @@ npm run preview   # serve that build locally
 npm test          # unit tests (Node's built-in runner)
 ```
 
+Made for desktop Chrome and Edge with a keyboard. There are no touch controls.
+
+## Publish it (free static hosting)
+
+The build is a folder of static files in `dist/`. There is no server, database or key, and players
+need no account. You need a free account with the host to publish.
+
+First check the build on your own machine:
+
+```bash
+npm install
+npm test
+npm run build
+npm run preview   # play it at the address shown
+```
+
+**Quickest, no Git:**
+
+- Cloudflare Pages: in the dashboard, Workers & Pages, create an application, choose drag and drop,
+  and upload the `dist` folder.
+- Netlify: drag the `dist` folder onto <https://app.netlify.com/drop>.
+
+**From a Git repository (rebuilds on every push):** push the project, including the
+`package-lock.json` that `npm install` creates, then connect the repository.
+
+| Setting | Value |
+| --- | --- |
+| Build command | `npm run build` |
+| Output / publish directory | `dist` |
+| Node version | 22 (from `.nvmrc`; Netlify also reads `netlify.toml`) |
+
+Asset paths are relative, so `dist/` also works in a subfolder. The game is one page with no
+routing, so no rewrite rules are needed; unknown addresses get `404.html`. `public/_headers` sets
+long caching for the hashed files in `assets/`.
+
+Saves live in each visitor's browser and belong to the site's address. Progress made on
+`localhost` does not appear on the published site, and changing the domain starts a new save.
+
 ## Controls
 
 | Input | Action |
@@ -29,7 +67,30 @@ npm test          # unit tests (Node's built-in runner)
 | X, twice | Cancel the current contract |
 | Esc | Close the board |
 | R | Reset the van to the garage (loaded cargo goes back to its pickup) |
+| M | Mute or unmute |
 | P | Show or hide frame rate, draw calls and triangle count |
+
+## Sound
+
+Sound starts with your first click or key press (browsers require this). The **♪ Sound** button
+at the bottom right has Master, Music, Effects and Ambience sliders, music and effects on/off
+buttons, and Mute all. Your choice is saved separately from game progress.
+
+Everything is synthesised with Web Audio, so no audio files are needed:
+
+- **Van:** idle, engine pitch and volume by speed, coasting, road noise, braking, handbrake,
+  skids, rough ground, water, and crashes scaled by impact.
+- **World:** wind, birds, creaks, factory noise in the east, and a restored town.
+- **Cues:** menus, jobs, money, upgrades, fuel, repairs, discoveries, barricades, events,
+  hazard and fuel warnings, and restoration stages.
+- **Music:** separate moods for the road, the garage and the community board.
+
+`src/audio/AudioManager.js` owns playback; limits are in `src/config/audio.js`. To use your own
+files for one-shot sounds, see `public/audio/README.md`. There is no weather system, so no rain or
+storm sounds, and no enemies, so the `hostile` cue is not triggered.
+
+Audio check (not yet done): listen through each item above, check the sliders and buttons survive
+a reload, and check sound stops when the window loses focus.
 
 ## Deliveries
 
@@ -130,6 +191,9 @@ src/
   physics/ vehicle/    Rapier world, colliders, handling model
   camera/              isometric follow camera
   ui/                  speedometer, performance readout, job board and delivery panels
+  audio/               synthesised sound, volume settings
+  effects/             particle pool and presets (no Three.js)
+  feedback.js          turns game events into sound and screen feedback
   delivery/            contract rules, saving, route finding (no Three.js or DOM)
   settlement/          reputation and restoration rules (no Three.js or DOM)
   settlementFeature.js connects them to the board, scenery and facilities
@@ -154,33 +218,43 @@ include it in `layout.js`, and add its roads to `roads.js`.
 ## Performance
 
 - Buildings and ground are merged into 48 m blocks; repeated objects use `InstancedMesh`.
-- One material is shared by the whole environment.
-- One 2048 px shadow map follows the van.
+- The van is merged by material: about 7 to 9 draw calls, down from 22.
+- All particles share one draw call; leaves and birds use one each.
+- Static meshes skip per-frame matrix updates, and settlement progress is cached.
+- The shadow map is fitted to the visible area, so shadows are sharper when zoomed in.
+- If frames stay slow, render resolution drops to 85% then 75%, and recovers when there is room.
 - Colliders are simple boxes, separate from the visible meshes.
-- Measured from the generated geometry: about 185,000 triangles and 39 environment batches in
-  total (not all are on screen at once), and about 405 colliders.
 
-## Milestone 6 status
+## Release status
 
-**Milestone 6 has not been run.** No tests, build or browser check were done on it; the code was
-only reviewed by reading. New tests are in `tests/settlement.test.js`. Please check:
+The final stabilisation and audio changes were made by reading the code. **Nothing was run after them**: not
+the tests, the build, the game or a deployment. (The Milestone 7 code before them passed its unit
+tests and a browser run with stand-in Three.js and Rapier libraries.)
 
-- [ ] `npm test`, `npm run dev` and `npm run build` succeed, with no console errors
-- [ ] The community board opens in the square and its buttons work
-- [ ] Each stage appears on the buildings without floating or clipping
-- [ ] Rewards are not paid again after a reload
-- [ ] Frame rate is unchanged (press P)
+Manual checks before publishing:
 
-Still open from Milestone 5 (checked only with stand-in libraries):
+- [ ] `npm test` passes, including `tests/stability.test.js`
+- [ ] `npm run build` then `npm run preview`: the game loads with no console errors or warnings
+- [ ] Drive, crash, use the handbrake, zoom and reset; try keys after Alt+Tab
+- [ ] Accept, load, deliver and get paid once; cancel a job; reload in the middle of one
+- [ ] Buy an upgrade, fuel and repairs; check the money each time
+- [ ] Find a cache, clear a barricade, collect a timed event, reach a restoration stage
+- [ ] Reload afterwards: money, upgrades, discoveries and stage are kept, and nothing pays twice
+- [ ] Chrome and Edge at 1920x1080, 1366x768 and a narrow window: nothing clipped, no scrolling
+- [ ] Sound levels, mute (M), and silence while the window is unfocused
+- [ ] Shadows, particles and animations look right; frame rate is steady (press P)
+- [ ] The published site loads, and an old save from your browser still opens locally
 
-- [ ] Hazard patches, cones, finds and crates are visible and sit on the road
-- [ ] Flood, potholes and debris feel fair; warnings give time to react
-- [ ] A barricade blocks the van until cleared
-- [ ] The destination arrow behaves as before
+## Known issues and limitations
 
-## Known limitations
-
-- Rewards, damage and event timing are first guesses.
-- Hazards are flat patches; the van does not bounce or splash.
-- The route distance ignores hazards.
+- Hostile encounters are not part of this codebase; "threats" means the road hazards.
+- Sound is synthesised, so the engine and effects are stylised rather than realistic.
+- Survivors walk short fixed paths and do not collide with the van; they step aside.
+- Under a slow or power-saving display, the automatic resolution may lower sharpness.
+- Rewards, damage, event timing and reputation thresholds are first guesses.
+- Hazards are flat patches, and route distance ignores them.
 - R is a free tow to the garage.
+- Desktop only: no touch or gamepad controls. Very small windows may overlap panels.
+- The first load downloads the whole game, including the physics engine (a few megabytes).
+- Two open tabs share one save. Playing both in turn is guarded, but one tab is safest.
+- If the browser blocks or fills storage, the game plays on and says progress is not being saved.

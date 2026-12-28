@@ -18,7 +18,7 @@ const gateSolid = (s) => ({ shape: 'box', kind: 'barricade', x: s.x, z: s.z, yaw
 const describe = ({ reward, fuel, repair }) =>
   [reward && `$${reward}`, fuel && `${fuel} L fuel`, repair && `${repair}% repairs`].filter(Boolean).join(', ');
 
-export function createExplorationFeature({ scene, world, physics, system, ui }) {
+export function createExplorationFeature({ scene, world, physics, system, ui, feedback = () => {} }) {
   const markers = createExplorationMarkers(scene, { discoveries: DISCOVERIES, shortcuts: SHORTCUTS, hazards: HAZARDS });
   const obstacles = world.solids.filter((s) => s.onRoad);
   const found = (id) => system.profile.discovered.includes(id);
@@ -62,6 +62,7 @@ export function createExplorationFeature({ scene, world, physics, system, ui }) 
     if (!result.ok) return;
     const story = discovery.story ? ` ${discovery.story}` : '';
     ui.toast(`${discovery.name}: ${describe(discovery)}.${story}`, 6);
+    feedback('discovery', { amount: discovery.reward });
   }
 
   return {
@@ -92,11 +93,14 @@ export function createExplorationFeature({ scene, world, physics, system, ui }) 
         if (hit) {
           system.damage(hit * protection);
           ui.toast('Thud! Slow down for potholes.', 2);
+          feedback('thud', { strength: 0.6 });
         }
       }
       inside = zone;
       system.damage(wearDamage(zone, van.speed, dt) * protection);
-      warning = warningAhead(HAZARDS, [...obstacles, ...this.closedSolids], van, velocity);
+      const ahead = warningAhead(HAZARDS, [...obstacles, ...this.closedSolids], van, velocity);
+      if (ahead && !warning) feedback('warning');
+      warning = ahead;
 
       // Hidden caches are picked up by driving over them
       for (const d of DISCOVERIES) {
@@ -107,8 +111,14 @@ export function createExplorationFeature({ scene, world, physics, system, ui }) 
       // Timed events
       const result = stepEvents(system.events, dt, van, Math.random);
       system.events = result.state;
-      if (result.spawned) ui.toast(`Event: ${eventType().label} reported. Look for the pink crate.`, 6);
-      if (result.expired) ui.toast('The supplies are gone.');
+      if (result.spawned) {
+        ui.toast(`Event: ${eventType().label} reported. Look for the pink crate.`, 6);
+        feedback('event');
+      }
+      if (result.expired) {
+        ui.toast('The supplies are gone.');
+        feedback('expired');
+      }
       if (result.spawned || result.expired) {
         system.sync();
         system.persist();
@@ -117,7 +127,10 @@ export function createExplorationFeature({ scene, world, physics, system, ui }) 
       const spot = eventSpot();
       if (spot && Math.hypot(van.x - spot.x, van.z - spot.z) <= EVENTS.radius) {
         const type = eventType();
-        if (system.claimEvent(type).ok) ui.toast(`${type.label} collected: ${describe(type)}.`);
+        if (system.claimEvent(type).ok) {
+          ui.toast(`${type.label} collected: ${describe(type)}.`);
+          feedback('reward', { amount: type.reward });
+        }
       }
     },
 
@@ -134,7 +147,10 @@ export function createExplorationFeature({ scene, world, physics, system, ui }) 
       if (van.speed > MAX_INTERACTION_SPEED) return;
       const gate = gateNear(van);
       if (gate) {
-        if (system.discover({ id: gate.id }).ok) ui.toast(`${gate.name} cleared. Shortcut open.`);
+        if (system.discover({ id: gate.id }).ok) {
+          ui.toast(`${gate.name} cleared. Shortcut open.`);
+          feedback('discovery', { sound: 'gate' });
+        }
         openClearedGates();
         return;
       }

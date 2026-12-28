@@ -27,7 +27,8 @@ const PEOPLE = {
   3: [[-50, -13], [-64, -13], [-58, -12], [-94.5, 21], [-55, -38.5], [-15, -37]],
 };
 
-function lamp(solid, glow, x, z) {
+function lamp(solid, glow, x, z, lamps) {
+  lamps.push({ x, z });
   solid.cylinder(x, 0, z, 0.1, 0.07, 3, 5, 'dark');
   solid.box(x, 3.32, z, 0.6, 0.1, 0.6, 'dark');
   glow.box(x, 3.05, z, 0.38, 0.42, 0.38, 'glow');
@@ -119,14 +120,19 @@ function bunting(solid, x0, x1, z, height) {
   }
 }
 
-/** A small standing figure; `coat` is a palette colour. */
+/** A survivor's body and head; `coat` is a palette colour. Limbs are separate so they can move. */
 export function survivor(coat) {
   const m = new MeshBuilder();
-  for (const x of [-0.14, 0.14]) m.box(x, 0.35, 0, 0.2, 0.7, 0.24, 'dark');
   m.box(0, 1.03, 0, 0.56, 0.68, 0.34, coat);
-  for (const x of [-0.36, 0.36]) m.box(x, 1.02, 0, 0.14, 0.62, 0.18, coat);
   m.blob(0, 1.58, 0, 0.22, 0.24, 0.22, 'skin', 1);
   m.blob(0, 1.74, -0.03, 0.22, 0.14, 0.22, 'wood', 3);
+  return m;
+}
+
+/** A leg or arm hanging from its joint at the origin. */
+export function limb(width, length, color) {
+  const m = new MeshBuilder();
+  m.box(0, -length / 2, 0, width, length, width + 0.04, color);
   return m;
 }
 
@@ -140,6 +146,7 @@ export function buildRestoration(entities, board) {
   const find = (kind, [x, z]) => entities.find((e) => e.kind === kind && e.x === x && e.z === z);
   const layers = LEVELS.map((level) => ({ level, solid: new MeshBuilder(), glow: new MeshBuilder() }));
   const chimneys = [];
+  const lamps = [];
 
   for (const { level, solid, glow } of layers) {
     for (const at of HOMES[level] ?? []) {
@@ -156,15 +163,17 @@ export function buildRestoration(entities, board) {
   }
 
   const [base, one, two, three] = layers;
+  const atOne = { push: (p) => lamps.push({ ...p, level: 1 }) };
+  const atTwo = { push: (p) => lamps.push({ ...p, level: 2 }) };
   noticeBoard(base.solid, board.x, board.z - 2.6);
 
-  for (const [x, z] of [[-64.8, -8.6], [-53, -23], [-44, -15]]) lamp(one.solid, one.glow, x, z);
-  lamp(one.solid, one.glow, -81, -9.5);
+  for (const [x, z] of [[-64.8, -8.6], [-53, -23], [-44, -15]]) lamp(one.solid, one.glow, x, z, atOne);
+  lamp(one.solid, one.glow, -81, -9.5, atOne);
 
   stall(two.solid, -53, -16, 'awningRed');
   stall(two.solid, -55.5, -23, 'awningGreen');
-  lamp(two.solid, two.glow, -43, 8);
-  lamp(two.solid, two.glow, -29, 21);
+  lamp(two.solid, two.glow, -43, 8, atTwo);
+  lamp(two.solid, two.glow, -29, 21, atTwo);
   // Workshop bench beside the board
   two.solid.box(board.x - 3.4, 0.55, board.z - 2.4, 1.8, 0.16, 0.9, 'wood');
   for (const x of [-0.7, 0.7]) two.solid.box(board.x - 3.4 + x, 0.25, board.z - 2.4, 0.14, 0.5, 0.7, 'dark');
@@ -181,5 +190,5 @@ export function buildRestoration(entities, board) {
     spots.map(([x, z], i) => ({ level: Number(level), x, z, yaw: i * 1.9, variant: i % COATS.length })),
   );
 
-  return { layers, people, chimneys };
+  return { layers, people, chimneys, lamps };
 }

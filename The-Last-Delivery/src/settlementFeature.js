@@ -9,7 +9,7 @@ import { LOCATIONS } from './world/locations.js';
 
 const money = (value) => `$${value.toLocaleString('en')}`;
 
-export function createSettlementFeature({ scene, world, system, ui, settlements }) {
+export function createSettlementFeature({ scene, world, system, ui, settlements, feedback = () => {} }) {
   // One settlement is drawn for now; the rules and save already handle a list.
   const town = settlements[0];
   const view = createSettlementView(scene, { world, board: town.board });
@@ -101,13 +101,15 @@ export function createSettlementFeature({ scene, world, system, ui, settlements 
     const action = offer.id === 'refuel' ? refuel : repair;
     const result = system.transact((profile) => action(profile, factor), van, town.board);
     ui.toast(result.ok ? `Paid ${money(result.cost)}.` : result.reason, 3);
+    feedback(result.ok ? 'purchase' : 'deny', { amount: result.cost, sound: result.ok ? offer.id : undefined });
     show();
   }
 
   /** Text for any stages just reached, or ''. */
   function announce() {
-    return system
-      .takeNews()
+    const news = system.takeNews();
+    if (news.length) feedback('restored', { amount: news.reduce((sum, n) => sum + n.reward, 0) });
+    return news
       .map((n) => `${n.settlement} restored: ${n.name}! Reward ${money(n.reward)}.`)
       .join(' ');
   }
@@ -136,8 +138,16 @@ export function createSettlementFeature({ scene, world, system, ui, settlements 
     /** True when the key press was for the board. */
     interact() {
       if (!near()) return false;
+      feedback('open');
       show();
       return true;
+    },
+
+    /** How lively the settlement sounds from here, 0 to 1. */
+    ambience(at) {
+      const state = system.progress(town.id);
+      const near = Math.max(0, 1 - Math.hypot(at.x - town.board.x, at.z - town.board.z) / 60);
+      return (state.restorationLevel / town.stages.length) * near;
     },
 
     render(dt, next) {

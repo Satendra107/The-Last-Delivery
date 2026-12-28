@@ -21,6 +21,14 @@ export class IsoCamera {
     return this.follow;
   }
 
+  /** Metres from the focus to the far corner of the ground on screen. */
+  get viewRadius() {
+    const { left, right, top, bottom, zoom } = this.camera;
+    const across = (right - left) / 2 / zoom;
+    const along = (top - bottom) / 2 / zoom / Math.sin(this.config.elevation);
+    return Math.hypot(across, along);
+  }
+
   resize(width, height) {
     Object.assign(this.camera, orthoFrustum(width, height, this.config.viewHeight));
     this.camera.updateProjectionMatrix();

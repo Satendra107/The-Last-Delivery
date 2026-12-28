@@ -19,7 +19,11 @@ export function createSaveStore(storage, key = SAVE_KEY) {
         }
         if (data?.version === SAVE_VERSION) return data;
         if (data?.version === 1) {
-          storage.setItem(`${key}.v1`, raw); // the pre-upgrade save, in case you roll back
+          try {
+            storage.setItem(`${key}.v1`, raw); // the pre-upgrade save, in case you roll back
+          } catch {
+            // No room for a copy. Still load the save, or a fresh game would replace it.
+          }
           return data;
         }
         if (data?.version > SAVE_VERSION) readOnly = true;

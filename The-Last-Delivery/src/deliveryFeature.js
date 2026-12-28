@@ -48,7 +48,7 @@ function browserStorage() {
   }
 }
 
-export function createDeliveryFeature({ scene, world, keyboard, vehicleConfig }) {
+export function createDeliveryFeature({ scene, world, keyboard, vehicleConfig, feedback = () => {} }) {
   const system = new DeliverySystem({
     contracts: ALL_CONTRACTS,
     settlements: SETTLEMENTS,
@@ -79,6 +79,7 @@ export function createDeliveryFeature({ scene, world, keyboard, vehicleConfig })
   let handlingConfig = vehicleConfig;
   let warnedLowFuel = false;
   let warnedEmpty = false;
+  let ground = { roughness: 0, wading: false };
 
   const nameOf = (id) => LOCATIONS[id].name;
 
@@ -177,12 +178,18 @@ export function createDeliveryFeature({ scene, world, keyboard, vehicleConfig })
       : (profile) => buyUpgrade(profile, offer.upgrade, offer.level);
     const result = system.transact(action, van);
     ui.toast(result.ok ? `Paid ${money(result.cost)}.` : result.reason, 3);
+    const sound = offer.id === 'refuel' || offer.id === 'repair' ? offer.id : 'upgrade';
+    feedback(result.ok ? 'purchase' : 'deny', { amount: result.cost, sound: result.ok ? sound : undefined });
     openBoard();
   }
 
   function accept(id) {
     const result = system.accept(id, van);
-    if (!result.ok) return ui.toast(result.reason);
+    if (!result.ok) {
+      feedback('deny');
+      return ui.toast(result.reason);
+    }
+    feedback('accept');
     ui.hideBoard();
     ui.toast(`Accepted: ${result.contract.title}. Collect at ${nameOf(result.contract.origin)}.`);
     routeTimer = 0;
@@ -198,7 +205,10 @@ export function createDeliveryFeature({ scene, world, keyboard, vehicleConfig })
     }
     confirmCancel = 0;
     const result = system.cancel();
-    if (result.ok) ui.toast(`Cancelled: ${result.contract.title}. It is back on the board.`);
+    if (result.ok) {
+      ui.toast(`Cancelled: ${result.contract.title}. It is back on the board.`);
+      feedback('cancel');
+    }
     routeTimer = 0;
     if (ui.boardOpen) openBoard();
   }
@@ -206,16 +216,21 @@ export function createDeliveryFeature({ scene, world, keyboard, vehicleConfig })
   function interact() {
     const action = system.interactionAt(van);
     if (!action) return town?.interact() || extras?.interact(van);
-    if (action.type === 'board') return openBoard();
+    if (action.type === 'board') {
+      feedback('open');
+      return openBoard();
+    }
     const result = action.type === 'pickup' ? system.pickup(van) : system.deliver(van);
     if (!result.ok) return ui.toast(result.reason);
     routeTimer = 0;
     if (action.type === 'pickup') {
+      feedback('load');
       ui.toast(`Loaded ${cargoLine(result.contract)}. Deliver to ${nameOf(result.contract.destination)}.`);
     } else {
       const extra = result.bonus ? ` (includes ${money(result.bonus)} bonus)` : '';
       const more = result.reposted ? ' New runs are on the job board.' : '';
       const standing = result.reputation.map((r) => ` +${r.gain} ${r.name} reputation.`).join('');
+      feedback('delivery', { amount: result.pay });
       const restored = town?.announce() ?? '';
       ui.toast(`Delivery complete! You earned ${money(result.pay)}${extra}.${standing}${more} ${restored}`.trim(), restored ? 9 : 6);
     }
@@ -230,9 +245,15 @@ export function createDeliveryFeature({ scene, world, keyboard, vehicleConfig })
       if (pressed(name) && ui.boardOpen && ui.tab === 'jobs' && ALL_CONTRACTS[i]) accept(ALL_CONTRACTS[i].id);
     });
     if (town?.open) {
-      if (close || use) town.close();
+      if (close || use) {
+        town.close();
+        feedback('close');
+      }
     } else if (ui.boardOpen) {
-      if (close || use) ui.hideBoard();
+      if (close || use) {
+        ui.hideBoard();
+        feedback('close');
+      }
     } else if (use) {
       interact();
     }
@@ -286,7 +307,9 @@ export function createDeliveryFeature({ scene, world, keyboard, vehicleConfig })
       if (system.profile.discovered.includes(cache.id)) continue;
       if (Math.hypot(van.x - cache.x, van.z - cache.z) > CACHE_RADIUS) continue;
       const result = system.discover(cache);
-      if (result.ok) ui.toast(`Salvage found: ${money(cache.reward)}.`);
+      if (!result.ok) continue;
+      ui.toast(`Salvage found: ${money(cache.reward)}.`);
+      feedback('discovery', { amount: cache.reward });
     }
   }
 
@@ -295,6 +318,7 @@ export function createDeliveryFeature({ scene, world, keyboard, vehicleConfig })
     const low = system.fuel < tankSize(system.profile) * 0.2;
     if (empty && !warnedEmpty) ui.toast('Out of fuel. Crawling on fumes. R returns you to the garage.', 6);
     else if (low && !empty && !warnedLowFuel) ui.toast('Fuel is low.');
+    if ((empty && !warnedEmpty) || (low && !empty && !warnedLowFuel)) feedback('lowFuel');
     warnedEmpty = empty;
     warnedLowFuel = low;
   }
@@ -329,12 +353,24 @@ export function createDeliveryFeature({ scene, world, keyboard, vehicleConfig })
         condition: Math.ceil(system.condition),
         empty: system.fuel <= 0,
       };
+      ground = { roughness: state.roughness, wading: state.wading };
       const key = `${Object.values(system.profile.upgrades)}|${Object.values(state)}`;
       if (key !== handlingKey) {
         handlingKey = key;
         handlingConfig = tunedConfig(vehicleConfig, system.profile, state);
       }
       return handlingConfig;
+    },
+
+    /** What the van's sound and visuals need to know about its surroundings. */
+    get conditions() {
+      return {
+        ...ground,
+        loaded: system.current?.status === 'active',
+        empty: system.fuel <= 0,
+        town: town?.ambience(van) ?? 0,
+        scene: ui.boardOpen ? 'garage' : town?.open ? 'menu' : 'explore',
+      };
     },
 
     /** Where the van was when the last session ended, if that spot is still usable. */
@@ -352,6 +388,7 @@ export function createDeliveryFeature({ scene, world, keyboard, vehicleConfig })
     /** The van is being sent home. */
     onReset() {
       town?.close();
+      ui.hideBoard();
       if (system.returnCargo()) ui.toast('Van reset. Cargo returned to the pickup point.');
       routeTimer = 0;
       sinceCheckpoint = CHECKPOINT_SECONDS;
@@ -376,6 +413,7 @@ export function createDeliveryFeature({ scene, world, keyboard, vehicleConfig })
         damageCooldown = DAMAGE_COOLDOWN;
         const armor = fitted(system.profile, 'armor').damage;
         system.damage((jolt - ECONOMY.damageThreshold) * ECONOMY.damagePerSpeed * armor);
+        feedback('crash', { strength: (jolt - ECONOMY.damageThreshold) / 10 });
       }
       if (jolt > HARD_IMPACT && system.impact()) {
         ui.toast('Hard crash! The careful-driving bonus is gone.');
@@ -417,6 +455,8 @@ export function createDeliveryFeature({ scene, world, keyboard, vehicleConfig })
         money: money(system.money),
         fuel: `Fuel ${system.fuel.toFixed(0)} / ${tankSize(system.profile)} L`,
         condition: `Condition ${Math.ceil(system.condition)}%`,
+        fuelRatio: system.fuel / tankSize(system.profile),
+        conditionRatio: system.condition / 100,
         note: system.saveFailed
           ? 'Progress is not being saved'
           : `${system.completedThisRound} of ${system.openContracts.length} delivered`,

@@ -19,6 +19,9 @@ export const PALETTE = {
   // Vegetation
   trunk: 0x6a5039, leaf: 0x647a3c, leafDark: 0x4f6636, pine: 0x45603f, bush: 0x5d7340,
   grass: 0x8a9752, dryGrass: 0xa89c5e, deadWood: 0x7b6e5d,
+  // The delivery van
+  vanBody: 0xf2efe6, vanAccent: 0xe8622c, vanGlass: 0x24384a, vanDark: 0x25272b, hub: 0xb9bec6,
+  headlight: 0xfff3b0,
   // Restored settlements
   glow: 0xf6cf78, skin: 0xc29a78, water: 0x6d98a6, soil: 0x6a533c,
 };

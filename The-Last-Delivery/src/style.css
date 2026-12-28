@@ -4,6 +4,8 @@ body {
   width: 100%;
   height: 100%;
   overflow: hidden;
+  overscroll-behavior: none; /* no swipe-to-go-back or rubber-banding mid-drive */
+  user-select: none; /* dragging or double-clicking must not highlight the HUD */
   background: #9fc5d8;
 }
 
@@ -20,6 +22,7 @@ canvas {
 /* Only used for loading, errors and the paused notice. */
 #status {
   position: fixed;
+  z-index: 10; /* the pause notice must show above an open board */
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
@@ -277,6 +280,7 @@ canvas {
   width: min(560px, 94vw);
   max-height: 76vh;
   overflow: auto;
+  overscroll-behavior: contain;
   pointer-events: auto;
 }
 #delivery .card.board {
@@ -345,4 +349,181 @@ canvas {
   color: #ff9ccc;
   max-width: 220px;
   margin-left: auto;
+}
+
+/* Polish: transitions and interaction feedback. */
+#delivery .card {
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.28);
+}
+#delivery .job,
+#delivery .prompt,
+#delivery .warning,
+#delivery .toast {
+  animation: appear 0.22s ease-out;
+}
+/* `scale` and `translate` leave the panel's own centring transform alone. */
+#delivery .board,
+#sound .panel {
+  animation: rise 0.2s ease-out;
+}
+@keyframes appear {
+  from { opacity: 0; translate: 0 8px; }
+}
+@keyframes rise {
+  from { opacity: 0; scale: 0.96; }
+}
+#delivery button,
+#sound button {
+  transition: filter 0.12s, translate 0.08s, background-color 0.12s;
+}
+#delivery button:hover:not(:disabled),
+#sound button:hover {
+  filter: brightness(1.14);
+}
+#delivery button:active:not(:disabled),
+#sound button:active {
+  translate: 0 1px;
+}
+#delivery button:focus-visible,
+#sound button:focus-visible,
+#sound input:focus-visible {
+  outline: 2px solid #8fc7ff;
+  outline-offset: 2px;
+}
+#delivery .contract {
+  transition: background-color 0.15s;
+}
+#delivery .board .contract:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+#delivery .meter div {
+  transition: width 0.5s ease-out;
+}
+#delivery .gauge {
+  height: 3px;
+  margin: 1px 0 3px;
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: 2px;
+  overflow: hidden;
+}
+#delivery .gauge div {
+  height: 100%;
+  margin-left: auto;
+  background: #9fc98a;
+  transition: width 0.3s;
+}
+#delivery .gauge.low div {
+  background: #f08a5d;
+}
+#delivery .pops {
+  position: absolute;
+  top: 150px;
+  right: 344px; /* left of the money panel */
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+#delivery .pop {
+  font-size: 22px;
+  font-weight: bold;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
+  animation: pop 1.8s ease-out forwards;
+}
+#delivery .pop.gain { color: #ffd766; }
+#delivery .pop.spend { color: #ff9d7a; }
+#delivery .pop.find { color: #d3a8ff; }
+@keyframes pop {
+  from { opacity: 0; translate: 0 26px; }
+  15% { opacity: 1; }
+  75% { opacity: 1; }
+  to { opacity: 0; translate: 0 -34px; }
+}
+#delivery .damage {
+  position: fixed;
+  inset: 0;
+  box-shadow: inset 0 0 120px 30px rgba(200, 40, 20, 0.55);
+  animation: fade 0.6s ease-out forwards;
+}
+@keyframes fade {
+  to { opacity: 0; }
+}
+
+/* Sound settings */
+#sound {
+  position: fixed;
+  right: 12px;
+  bottom: 62px;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  color: #f1eee2;
+  font: 12px/1.5 Consolas, 'Courier New', monospace;
+}
+#sound button {
+  padding: 5px 10px;
+  font: inherit;
+  color: #f1eee2;
+  background: rgba(24, 34, 34, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 4px;
+  cursor: pointer;
+}
+#sound .panel {
+  width: 220px;
+  padding: 12px 14px;
+  background: #243030;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 6px;
+}
+#sound .panel[hidden] {
+  display: none;
+}
+#sound label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0;
+}
+#sound .panel button {
+  margin: 4px 4px 0 0;
+}
+#sound input {
+  width: 120px;
+  accent-color: #e3b44f;
+}
+
+/* Short windows: keep the panels clear of each other. */
+@media (max-height: 640px) {
+  #delivery .pops { top: 100px; right: 300px; }
+  .title { top: 14px; left: 20px; font-size: 32px; }
+  .speed { top: 14px; right: 20px; }
+  #delivery .job { top: 82px; left: 20px; }
+  #delivery .purse { top: 98px; right: 20px; }
+  #delivery .board { max-height: 88vh; }
+}
+
+/* Narrow windows: the controls bar wraps onto more lines, so lift what sits above it. */
+@media (max-width: 900px) {
+  .controls { gap: 8px 18px; padding: 0 12px; }
+  #delivery .prompt { bottom: 96px; }
+  #delivery .warning { bottom: 144px; }
+  #sound { bottom: 96px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #delivery *,
+  #sound * {
+    animation-duration: 0.01ms !important;
+    transition: none !important;
+  }
+  #delivery .pop {
+    animation: none;
+  }
+  #delivery .damage {
+    opacity: 0.6;
+  }
 }

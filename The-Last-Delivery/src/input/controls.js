@@ -6,6 +6,7 @@ export const KEY_BINDINGS = Object.freeze({
   handbrake: ['Space'],
   reset: ['KeyR'],
   stats: ['KeyP'],
+  mute: ['KeyM'],
   interact: ['KeyE'],
   close: ['Escape'],
   cancelJob: ['KeyX'],

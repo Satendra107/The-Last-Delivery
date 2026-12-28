@@ -20,6 +20,7 @@ const finite = (value) => Number.isFinite(value);
 export class DeliverySystem {
   constructor({ contracts, locations, store, jobBoardId, settlements = [] }) {
     this.settlements = settlements;
+    this.progressCache = new Map();
     this.claimed = {}; // settlement id -> stage numbers already rewarded
     this.stageNews = []; // stages reached since the screen last asked
     this.contracts = contracts;
@@ -41,6 +42,8 @@ export class DeliverySystem {
 
   /** Adopts what is on disk, so a second tab cannot pay for the same job twice. */
   sync() {
+    // After a failed write the disk is behind memory; adopting it would undo progress.
+    if (this.saveFailed) return;
     const data = this.store.load();
     if (!data) return;
     this.hasSave = true;
@@ -146,7 +149,15 @@ export class DeliverySystem {
   /** The settlement's state now, or null if it is not known. */
   progress(id) {
     const settlement = this.settlements.find((s) => s.id === id);
-    return settlement ? progressOf(settlement, this.completed, this.byId, this.claimed[id]) : null;
+    if (!settlement) return null;
+    // Asked for several times every frame; only the log or the claims can change the answer.
+    const claimed = this.claimed[id] ?? [];
+    const key = `${this.completed.length}|${claimed}`;
+    const hit = this.progressCache.get(id);
+    if (hit?.log === this.completed && hit.key === key) return hit.value;
+    const value = progressOf(settlement, this.completed, this.byId, claimed);
+    this.progressCache.set(id, { log: this.completed, key, value });
+    return value;
   }
 
   settlementRecords() {
@@ -341,6 +352,8 @@ export class DeliverySystem {
 
   /** A hard crash while loaded forfeits the careful-driving bonus. */
   impact() {
+    if (this.current?.status !== 'active' || this.current.damaged) return false;
+    this.sync(); // never write over newer progress from another tab
     if (this.current?.status !== 'active' || this.current.damaged) return false;
     this.current.damaged = true;
     this.persist();

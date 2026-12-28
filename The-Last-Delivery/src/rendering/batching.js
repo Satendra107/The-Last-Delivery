@@ -15,6 +15,7 @@ export function createStaticMesh(data, material, { castShadow }) {
   const mesh = new THREE.Mesh(toGeometry(data), material);
   mesh.castShadow = castShadow;
   mesh.receiveShadow = true;
+  mesh.matrixAutoUpdate = false; // never moves
   return mesh;
 }
 
@@ -31,6 +32,7 @@ export function createInstancedMesh({ prototype, items, castShadow }, material) 
   });
   mesh.instanceMatrix.needsUpdate = true;
   mesh.computeBoundingSphere();
+  mesh.matrixAutoUpdate = false; // instances move by their own matrices
   mesh.castShadow = castShadow;
   mesh.receiveShadow = true;
   return mesh;

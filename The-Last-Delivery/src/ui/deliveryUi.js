@@ -44,12 +44,25 @@ export function createDeliveryUi(document, { onAccept, onCancel, onClose, onPurc
   const condition = make('div', 'line', '', purse);
   const count = make('div', 'line bonus', '', purse);
   const townLine = make('div', 'line', '', purse);
+  const gauge = (after) => {
+    const bar = make('div', 'gauge', '');
+    after.after(bar);
+    return { bar, fill: make('div', '', '', bar) };
+  };
+  const fuelGauge = gauge(fuel);
+  const conditionGauge = gauge(condition);
+  const level = ({ bar, fill }, ratio) => {
+    const width = `${Math.round(Math.min(1, Math.max(0, ratio)) * 100)}%`;
+    if (fill.style.width !== width) fill.style.width = width;
+    bar.classList.toggle('low', ratio < 0.25);
+  };
 
   const explore = make('div', 'line', '', purse);
   const eventLine = make('div', 'line event', '', purse);
   const warning = make('div', 'card warning', '', root);
   warning.hidden = true;
 
+  const pops = make('div', 'pops', '', root); // stacks, so two rewards never overlap
   const compass = make('div', 'compass', '', root);
   const needle = make('div', 'needle', '▲', compass);
   const distance = make('b', '', '', compass);
@@ -208,6 +221,8 @@ export function createDeliveryUi(document, { onAccept, onCancel, onClose, onPurc
       set(money, next.money);
       set(fuel, next.fuel);
       set(condition, next.condition);
+      level(fuelGauge, next.fuelRatio ?? 1);
+      level(conditionGauge, next.conditionRatio ?? 1);
       set(count, next.note);
     },
 
@@ -224,6 +239,20 @@ export function createDeliveryUi(document, { onAccept, onCancel, onClose, onPurc
     setPrompt(text) {
       prompt.hidden = !text;
       set(prompt, text);
+    },
+
+    /** A short rising note beside the money, e.g. "+$325". */
+    pop(text, tone) {
+      const node = make('div', `pop ${tone}`, text, pops);
+      node.addEventListener('animationend', () => node.remove());
+      setTimeout(() => node.remove(), 2500); // in case animations are switched off
+    },
+
+    /** A red pulse round the screen for damage. */
+    flash() {
+      const node = make('div', 'damage', '', root);
+      node.addEventListener('animationend', () => node.remove());
+      setTimeout(() => node.remove(), 1000);
     },
 
     toast(message, seconds = 4) {

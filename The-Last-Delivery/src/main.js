@@ -1,5 +1,3 @@
-import { createGame } from './game.js';
-
 const container = document.getElementById('app');
 const status = document.getElementById('status');
 
@@ -8,9 +6,20 @@ function showStatus(message) {
   status.hidden = !message;
 }
 
-createGame({ container, showStatus })
+function failureMessage() {
+  const webgl = document.createElement('canvas').getContext('webgl2');
+  return webgl
+    ? 'The game could not start. Reload the page; details are in the browser console.'
+    : 'This game needs WebGL 2. Turn on hardware acceleration or try a current Chrome or Edge.';
+}
+
+showStatus('Loading Greywood…');
+
+// Loaded on demand, so this small script can report a download that fails.
+import('./game.js')
+  .then(({ createGame }) => createGame({ container, showStatus }))
   .then((game) => game.start())
   .catch((error) => {
     console.error(error);
-    showStatus('The game could not start. See the browser console for details.');
+    showStatus(failureMessage());
   });
